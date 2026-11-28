@@ -2795,9 +2795,15 @@ const text = (el, value) => {
 
 const padTime = (value) => String(value).padStart(2, "0");
 
-const minuteFromNow = (taken) => {
+const nextMinuteAfter = (base, taken) => {
   const used = new Set(taken);
-  const date = new Date(Date.now() + 60 * 1000);
+  const match = /^(\d{1,2}):(\d{2})$/.exec(String(base || ""));
+  const date = new Date();
+  if (match) {
+    date.setHours(Number(match[1]), Number(match[2]) + 1, 0, 0);
+  } else {
+    date.setTime(Date.now() + 60 * 1000);
+  }
   for (let i = 0; i < 24 * 60; i += 1) {
     const stamp = `${padTime(date.getHours())}:${padTime(date.getMinutes())}`;
     if (!used.has(stamp)) return stamp;
@@ -2813,6 +2819,7 @@ function boot() {
   let timer = 0;
   let painting = false;
   let editingTimes = false;
+  let lastModifiedTime = "";
 
   const slotsFromForm = () =>
     [...document.querySelectorAll(".slot-input")].map((input) => input.value).filter(Boolean);
@@ -2854,6 +2861,7 @@ function boot() {
       input.setAttribute("aria-label", `Time ${index + 1}`);
       input.addEventListener("change", () => {
         editingTimes = true;
+        lastModifiedTime = input.value || "";
         $("standard-times").checked = false;
         syncTimes();
         queue();
@@ -2969,7 +2977,10 @@ function boot() {
     if (slots.length >= 4) return;
     editingTimes = true;
     $("standard-times").checked = false;
-    slots.push(minuteFromNow(slots));
+    const base = lastModifiedTime || slots[slots.length - 1] || "";
+    const next = nextMinuteAfter(base, slots);
+    lastModifiedTime = next;
+    slots.push(next);
     renderSlots(slots);
     syncTimes();
     queue();

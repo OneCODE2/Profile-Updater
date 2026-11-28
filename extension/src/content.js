@@ -58,6 +58,7 @@ async function bindRun(doc, message) {
     state: stateFromSteps(steps),
     run: {
       runId: message.runId,
+      trigger: message.trigger || "manual",
       steps: steps.map((step) => step.step || step),
       filename: steps.find((step) => step.step === "resume")?.fileName || null,
       frozenAt: message.frozenAt || null,

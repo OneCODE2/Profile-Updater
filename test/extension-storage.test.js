@@ -446,7 +446,10 @@ describe("extension storage and build", () => {
 
   it("D19 permissions, incognito, and CSP stay tight", () => {
     const manifest = JSON.parse(fs.readFileSync(path.join("extension", "manifest.json"), "utf8"));
-    assert.deepEqual(manifest.permissions.sort(), ["alarms", "notifications", "scripting", "storage", "tabs"].sort());
+    assert.deepEqual(
+      manifest.permissions.sort(),
+      ["alarms", "idle", "notifications", "scripting", "storage", "tabs"].sort(),
+    );
     assert.deepEqual(manifest.host_permissions, ["https://www.naukri.com/*"]);
     assert.equal(manifest.incognito, "not_allowed");
     assert.equal(manifest.minimum_chrome_version, "148");

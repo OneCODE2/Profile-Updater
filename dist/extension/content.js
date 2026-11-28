@@ -1913,7 +1913,6 @@ const authorizeStep = (state, { runId, step, documentId, tabId } = {}) => {
       message: "Run cancelled; completed changes may remain.",
     };
   }
-  if (run.pausedForFocus) return { ok: false, state, code: "PAUSED", message: "Run paused" };
   if (documentId && run.documentId && documentId !== run.documentId) {
     return { ok: false, state, ignored: true };
   }
@@ -2019,6 +2018,8 @@ const slotStateFor = (status) => {
   if (status === "conflict") return "conflict";
   if (status === "cancelled") return "cancelled";
   if (status === "interrupted") return "interrupted";
+  // Locked PC / background tab: keep the slot eligible for catch-up after unlock.
+  if (status === "paused") return "failed_retryable";
   return status;
 };
 
@@ -2052,6 +2053,8 @@ const defaultStatusMessage = (status) => {
       return "Run interrupted";
     case "cancelled":
       return "Run cancelled; completed changes may remain.";
+    case "paused":
+      return "Run paused — unlock the PC and keep the Naukri tab open.";
     case "blocked":
       return "Could not load or verify Naukri profile.";
     default:
@@ -3063,8 +3066,14 @@ async function runSteps(doc, { state, run, url, hooks }) {
         state: currentState,
       });
     }
-    if (!(await waitFocused(doc))) {
-      return fail("PAUSED", "Run paused", { status: "paused", results, state: currentState });
+    const focusMs =
+      run.trigger === "scheduled" || run.trigger === "catch_up" ? 10 * 60 * 1000 : 1500;
+    if (!(await waitFocused(doc, focusMs))) {
+      return fail(
+        "PAUSED",
+        "Run paused — unlock the PC and keep the Naukri tab open.",
+        { status: "paused", results, state: currentState },
+      );
     }
     const auth = await hooks.authorize(step);
     if (!auth?.ok) {
@@ -3378,6 +3387,7 @@ async function bindRun(doc, message) {
     state: stateFromSteps(steps),
     run: {
       runId: message.runId,
+      trigger: message.trigger || "manual",
       steps: steps.map((step) => step.step || step),
       filename: steps.find((step) => step.step === "resume")?.fileName || null,
       frozenAt: message.frozenAt || null,

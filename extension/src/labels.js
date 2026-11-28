@@ -57,8 +57,9 @@ const slotStatusLabel = (status) => {
     skipped_coalesced: "skipped",
     skipped_overlap: "skipped",
     skipped_cooldown: "skipped",
-    failed_retryable: "failed",
+    failed_retryable: "retry soon",
     failed_final: "failed",
+    paused: "paused (unlock PC)",
   };
   return labels[status] || String(status || "scheduled").replace(/_/g, " ");
 };

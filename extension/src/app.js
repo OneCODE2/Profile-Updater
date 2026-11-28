@@ -209,12 +209,21 @@ function createApp(platform) {
       await platform.tabs.sendMessage(opened.tab.id, {
         type: "BIND_RUN",
         runId: state.activeRun.runId,
+        trigger: state.activeRun.trigger || "manual",
         frozenAt: state.activeRun.frozenAt || null,
         steps: state.activeRun.steps.map((step) => stepPayload(state, step)),
       });
     }
     return { ok: true, state: publicState(state, now(), zone(), platform.version) };
   };
+
+  const onIdleActive = () => serial(async () => {
+    await gate();
+    if (state.activeRun) return { ok: false, reason: "active" };
+    const result = await beginCatchUp("startup");
+    await syncAlarms();
+    return result;
+  });
 
   const onInstalled = () => serial(async () => {
     await gate();
@@ -614,6 +623,7 @@ function createApp(platform) {
     onInstalled,
     onStartup,
     onAlarm,
+    onIdleActive,
     onMessage,
     onTabRemoved,
     syncAlarms: () => serial(async () => {

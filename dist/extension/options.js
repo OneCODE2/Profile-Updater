@@ -1636,7 +1636,6 @@ const authorizeStep = (state, { runId, step, documentId, tabId } = {}) => {
       message: "Run cancelled; completed changes may remain.",
     };
   }
-  if (run.pausedForFocus) return { ok: false, state, code: "PAUSED", message: "Run paused" };
   if (documentId && run.documentId && documentId !== run.documentId) {
     return { ok: false, state, ignored: true };
   }
@@ -1742,6 +1741,8 @@ const slotStateFor = (status) => {
   if (status === "conflict") return "conflict";
   if (status === "cancelled") return "cancelled";
   if (status === "interrupted") return "interrupted";
+  // Locked PC / background tab: keep the slot eligible for catch-up after unlock.
+  if (status === "paused") return "failed_retryable";
   return status;
 };
 
@@ -1775,6 +1776,8 @@ const defaultStatusMessage = (status) => {
       return "Run interrupted";
     case "cancelled":
       return "Run cancelled; completed changes may remain.";
+    case "paused":
+      return "Run paused — unlock the PC and keep the Naukri tab open.";
     case "blocked":
       return "Could not load or verify Naukri profile.";
     default:
@@ -2767,8 +2770,9 @@ const slotStatusLabel = (status) => {
     skipped_coalesced: "skipped",
     skipped_overlap: "skipped",
     skipped_cooldown: "skipped",
-    failed_retryable: "failed",
+    failed_retryable: "retry soon",
     failed_final: "failed",
+    paused: "paused (unlock PC)",
   };
   return labels[status] || String(status || "scheduled").replace(/_/g, " ");
 };

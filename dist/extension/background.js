@@ -1636,7 +1636,6 @@ const authorizeStep = (state, { runId, step, documentId, tabId } = {}) => {
       message: "Run cancelled; completed changes may remain.",
     };
   }
-  if (run.pausedForFocus) return { ok: false, state, code: "PAUSED", message: "Run paused" };
   if (documentId && run.documentId && documentId !== run.documentId) {
     return { ok: false, state, ignored: true };
   }
@@ -1742,6 +1741,8 @@ const slotStateFor = (status) => {
   if (status === "conflict") return "conflict";
   if (status === "cancelled") return "cancelled";
   if (status === "interrupted") return "interrupted";
+  // Locked PC / background tab: keep the slot eligible for catch-up after unlock.
+  if (status === "paused") return "failed_retryable";
   return status;
 };
 
@@ -1775,6 +1776,8 @@ const defaultStatusMessage = (status) => {
       return "Run interrupted";
     case "cancelled":
       return "Run cancelled; completed changes may remain.";
+    case "paused":
+      return "Run paused — unlock the PC and keep the Naukri tab open.";
     case "blocked":
       return "Could not load or verify Naukri profile.";
     default:
@@ -3355,12 +3358,21 @@ function createApp(platform) {
       await platform.tabs.sendMessage(opened.tab.id, {
         type: "BIND_RUN",
         runId: state.activeRun.runId,
+        trigger: state.activeRun.trigger || "manual",
         frozenAt: state.activeRun.frozenAt || null,
         steps: state.activeRun.steps.map((step) => stepPayload(state, step)),
       });
     }
     return { ok: true, state: publicState(state, now(), zone(), platform.version) };
   };
+
+  const onIdleActive = () => serial(async () => {
+    await gate();
+    if (state.activeRun) return { ok: false, reason: "active" };
+    const result = await beginCatchUp("startup");
+    await syncAlarms();
+    return result;
+  });
 
   const onInstalled = () => serial(async () => {
     await gate();
@@ -3760,6 +3772,7 @@ function createApp(platform) {
     onInstalled,
     onStartup,
     onAlarm,
+    onIdleActive,
     onMessage,
     onTabRemoved,
     syncAlarms: () => serial(async () => {
@@ -3896,6 +3909,16 @@ if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onInstalle
   chrome.tabs.onRemoved.addListener((tabId) => {
     void app.onTabRemoved(tabId);
   });
+  if (chrome.idle?.onStateChanged) {
+    try {
+      chrome.idle.setDetectionInterval(60);
+    } catch {
+      /* older builds may reject the interval */
+    }
+    chrome.idle.onStateChanged.addListener((idleState) => {
+      if (idleState === "active") void app.onIdleActive();
+    });
+  }
 }
 
 }};

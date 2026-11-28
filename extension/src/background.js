@@ -24,4 +24,14 @@ if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onInstalle
   chrome.tabs.onRemoved.addListener((tabId) => {
     void app.onTabRemoved(tabId);
   });
+  if (chrome.idle?.onStateChanged) {
+    try {
+      chrome.idle.setDetectionInterval(60);
+    } catch {
+      /* older builds may reject the interval */
+    }
+    chrome.idle.onStateChanged.addListener((idleState) => {
+      if (idleState === "active") void app.onIdleActive();
+    });
+  }
 }

@@ -22,7 +22,7 @@
   "background": {
     "service_worker": "background.js"
   },
-  "permissions": ["storage", "alarms", "scripting", "notifications", "tabs"],
+  "permissions": ["storage", "alarms", "scripting", "notifications", "tabs", "idle"],
   "host_permissions": ["https://www.naukri.com/*"],
   "icons": {
     "16": "icons/icon16.png",

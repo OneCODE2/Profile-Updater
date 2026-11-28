@@ -656,7 +656,9 @@ describe("extension recovery", () => {
     const prepared = prepareRun(ready(), { trigger: "manual", now: at(2026, 11, 28, 10, 0), timeZone: zone });
     const paused = setFocus(prepared.state, { runId: prepared.run.runId, focused: false });
     assert.equal(paused.state.activeRun.pausedForFocus, true);
-    const auth = authorizeStep(paused.state, { runId: prepared.run.runId, step: "headline" });
-    assert.equal(auth.ok, false);
+    const resumed = setFocus(paused.state, { runId: prepared.run.runId, focused: true });
+    assert.equal(resumed.state.activeRun.pausedForFocus, false);
+    const auth = authorizeStep(resumed.state, { runId: prepared.run.runId, step: "headline" });
+    assert.equal(auth.ok, true);
   });
 });

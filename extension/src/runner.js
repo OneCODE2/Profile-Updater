@@ -76,8 +76,14 @@ async function runSteps(doc, { state, run, url, hooks }) {
         state: currentState,
       });
     }
-    if (!(await waitFocused(doc))) {
-      return fail("PAUSED", "Run paused", { status: "paused", results, state: currentState });
+    const focusMs =
+      run.trigger === "scheduled" || run.trigger === "catch_up" ? 10 * 60 * 1000 : 1500;
+    if (!(await waitFocused(doc, focusMs))) {
+      return fail(
+        "PAUSED",
+        "Run paused — unlock the PC and keep the Naukri tab open.",
+        { status: "paused", results, state: currentState },
+      );
     }
     const auth = await hooks.authorize(step);
     if (!auth?.ok) {

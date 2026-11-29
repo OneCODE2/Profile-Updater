@@ -78,7 +78,7 @@ async function runSteps(doc, { state, run, url, hooks }) {
     }
     const focusMs =
       run.trigger === "scheduled" || run.trigger === "catch_up" ? 10 * 60 * 1000 : 1500;
-    if (!(await waitFocused(doc, focusMs))) {
+    if (run.requireFocus !== false && !(await waitFocused(doc, focusMs))) {
       return fail(
         "PAUSED",
         "Run paused — unlock the PC and keep the Naukri tab open.",

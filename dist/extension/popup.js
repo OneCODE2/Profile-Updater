@@ -1151,6 +1151,7 @@ const defaultSettings = () => ({
   termsAcknowledged: true,
   manualCooldown: false,
   accountConfirmed: true,
+  showUpdates: false,
 });
 
 const defaultConnection = () => ({
@@ -2148,6 +2149,8 @@ const commitSettings = (state, patch, baseRevision, now, timeZone = systemTimeZo
         summary: value.summary !== false,
         resume: value.resume !== false,
       };
+    } else if (key === "showUpdates") {
+      next.showUpdates = value === true;
     } else {
       next[key] = value;
     }
@@ -2838,6 +2841,7 @@ function boot() {
       termsAcknowledged: $("terms").checked,
       scheduleEnabled: $("schedule-enabled").checked,
       accountConfirmed: $("confirm-account").checked,
+      showUpdates: $("show-updates").checked,
     };
     const timesChanged =
       $("standard-times").checked || editingTimes || current?.settings.scheduleMode !== "interval";
@@ -2900,6 +2904,7 @@ function boot() {
     $("act-resume").checked = !!state.settings.actions.resume;
     $("terms").checked = !!state.settings.termsAcknowledged;
     $("schedule-enabled").checked = !!state.settings.scheduleEnabled;
+    $("show-updates").checked = state.settings.showUpdates === true;
     $("confirm-account").checked = !!state.settings.accountConfirmed;
     editingTimes = false;
     renderSlots(state.settings.customSlots || []);
@@ -2967,7 +2972,7 @@ function boot() {
     }, 300);
   }
 
-  for (const id of ["act-headline", "act-summary", "act-resume", "terms", "schedule-enabled", "confirm-account"]) {
+  for (const id of ["act-headline", "act-summary", "act-resume", "terms", "schedule-enabled", "show-updates", "confirm-account"]) {
     $(id).addEventListener("change", queue);
   }
   $("standard-times").addEventListener("change", () => {
@@ -3071,6 +3076,18 @@ function boot() {
       poll = 0;
     }
   };
+
+  if (chrome.storage?.onChanged) {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== "local" || !changes.settings) return;
+      if (painting || timer) return;
+      void refresh();
+    });
+  }
+  window.addEventListener("focus", () => {
+    if (painting || timer) return;
+    void refresh();
+  });
 
   refresh();
 }

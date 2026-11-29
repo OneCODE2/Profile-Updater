@@ -55,6 +55,7 @@ const defaultSettings = () => ({
   termsAcknowledged: true,
   manualCooldown: false,
   accountConfirmed: true,
+  showUpdates: false,
 });
 
 const defaultConnection = () => ({
@@ -1052,6 +1053,8 @@ const commitSettings = (state, patch, baseRevision, now, timeZone = systemTimeZo
         summary: value.summary !== false,
         resume: value.resume !== false,
       };
+    } else if (key === "showUpdates") {
+      next.showUpdates = value === true;
     } else {
       next[key] = value;
     }

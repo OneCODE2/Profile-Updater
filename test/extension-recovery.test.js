@@ -113,6 +113,21 @@ describe("extension recovery", () => {
     assert.equal(state.current.activeRun.stepState.headline, "verified");
   });
 
+  it("R01b a background run edits a hidden tab instead of waiting for focus", async () => {
+    const { doc, headlineField } = profile();
+    doc.visibilityState = "hidden";
+    doc.hasFocus = () => false;
+    const state = { current: prepareRun(ready(), { trigger: "scheduled", now: at(2026, 11, 28, 10, 0), timeZone: zone }).state };
+    const outcome = await runSteps(doc, {
+      state: state.current,
+      run: { ...state.current.activeRun, requireFocus: false },
+      url: "https://www.naukri.com/mnjuser/profile",
+      hooks: bind(state),
+    });
+    assert.equal(outcome.status, "success");
+    assert.equal(headlineField.value, "Full stack.");
+  });
+
   it("R02 custom suffix does not accumulate and can be replaced", () => {
     const first = planFieldUpdate({ current: "Hello", mode: "custom", customText: "SDE", field: "headline" });
     assert.equal(first.next, "Hello SDE");

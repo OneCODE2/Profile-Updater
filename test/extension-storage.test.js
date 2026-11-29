@@ -260,6 +260,46 @@ describe("extension storage and build", () => {
     assert.deepEqual(created, [{ url: PROFILE_URL, active: true }]);
   });
 
+  it("D08c a background run does not activate the tab or focus the window", async () => {
+    const created = [];
+    const updated = [];
+    const focused = [];
+    const chrome = {
+      runtime: { getManifest: () => ({ version: "1.0.0" }) },
+      tabs: {
+        async query() {
+          return [{ id: 4, windowId: 2, url: "https://www.naukri.com/mnjuser/profile", incognito: false, active: false }];
+        },
+        async create(info) {
+          created.push(info);
+          return { id: 9, windowId: 2 };
+        },
+        async update(id, info) {
+          updated.push({ id, info });
+          return { id, windowId: 2 };
+        },
+      },
+      windows: {
+        async update(id, info) {
+          focused.push({ id, info });
+        },
+      },
+    };
+    const platform = chromePlatform(chrome, { resume: { async get() { return null; } } });
+    const opened = await platform.openProfile({ visible: false });
+    assert.equal(opened.ok, true);
+    assert.equal(opened.tab.id, 4);
+    assert.equal(created.length, 0);
+    assert.equal(updated.length, 0);
+    assert.equal(focused.length, 0);
+
+    chrome.tabs.query = async () => [];
+    const fresh = await platform.openProfile({ visible: false });
+    assert.equal(fresh.tab.id, 9);
+    assert.deepEqual(created, [{ url: PROFILE_URL, active: false }]);
+    assert.equal(focused.length, 0);
+  });
+
   it("D09 logs are redacted, escaped, and size-bounded", () => {
     const raw = redact("mail ada@example.com phone 1234567890 %PDF-1.7 secret <script>");
     assert.equal(raw.includes("ada@example.com"), false);
@@ -348,6 +388,7 @@ describe("extension storage and build", () => {
     assert.equal(state.settings.scheduleEnabled, true);
     assert.equal(state.settings.termsAcknowledged, true);
     assert.equal(state.settings.accountConfirmed, true);
+    assert.equal(state.settings.showUpdates, false);
     assert.deepEqual(state.settings.actions, { headline: true, summary: true, resume: true });
     assert.deepEqual(state.settings.customSlots, ["09:00", "11:30", "14:00", "16:00"]);
     const blocked = commitSettings(
@@ -359,6 +400,24 @@ describe("extension storage and build", () => {
     );
     assert.equal(blocked.state.settings.scheduleEnabled, false);
     assert.equal(blocked.ok, false);
+    const shown = commitSettings(
+      blocked.state,
+      { showUpdates: true },
+      blocked.state.settings.revision,
+      now,
+      zone,
+    );
+    assert.equal(shown.ok, true);
+    assert.equal(shown.state.settings.showUpdates, true);
+    assert.equal(shown.state.scheduleRevision, blocked.state.scheduleRevision);
+    const hidden = commitSettings(
+      shown.state,
+      { showUpdates: false },
+      shown.state.settings.revision,
+      now,
+      zone,
+    );
+    assert.equal(hidden.state.settings.showUpdates, false);
   });
 
   it("D16b clearing times turns the schedule off and adding a time turns it back on", () => {

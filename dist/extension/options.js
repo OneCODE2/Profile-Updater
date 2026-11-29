@@ -1151,6 +1151,7 @@ const defaultSettings = () => ({
   termsAcknowledged: true,
   manualCooldown: false,
   accountConfirmed: true,
+  showUpdates: false,
 });
 
 const defaultConnection = () => ({
@@ -2148,6 +2149,8 @@ const commitSettings = (state, patch, baseRevision, now, timeZone = systemTimeZo
         summary: value.summary !== false,
         resume: value.resume !== false,
       };
+    } else if (key === "showUpdates") {
+      next.showUpdates = value === true;
     } else {
       next[key] = value;
     }
@@ -2845,6 +2848,7 @@ function boot() {
     customSlots: $("standard-times").checked ? STANDARD_TIMES.slice() : slotsFromForm(),
     intervalAnchor: $("anchor").value || "09:00",
     accountConfirmed: $("confirm-account").checked,
+    showUpdates: $("show-updates").checked,
   });
 
   const renderSlots = (slots) => {
@@ -2907,6 +2911,7 @@ function boot() {
     $("role").value = state.settings.role || "";
     $("terms").checked = !!state.settings.termsAcknowledged;
     $("schedule-enabled").checked = !!state.settings.scheduleEnabled;
+    $("show-updates").checked = state.settings.showUpdates === true;
     $("every-4h").checked = state.settings.scheduleMode === "interval";
     $("anchor").value = state.settings.intervalAnchor || "09:00";
     renderSlots(state.settings.customSlots || []);
@@ -3009,6 +3014,7 @@ function boot() {
     "role",
     "terms",
     "schedule-enabled",
+    "show-updates",
     "anchor",
     "confirm-account",
   ]) {
@@ -3129,6 +3135,20 @@ function boot() {
       poll = 0;
     }
   };
+
+  const refresh = async () => {
+    if (pending || timer) return;
+    const response = await chrome.runtime.sendMessage({ type: "GET_STATE" });
+    if (pending || timer) return;
+    if (response?.state) render(response.state);
+  };
+
+  if (chrome.storage?.onChanged) {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== "local" || !changes.settings) return;
+      void refresh();
+    });
+  }
 
   syncPanels();
   chrome.runtime.sendMessage({ type: "GET_STATE" }).then((response) => {

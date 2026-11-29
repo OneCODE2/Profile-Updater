@@ -47,9 +47,11 @@ async function bindRun(doc, message) {
   });
   if (!ready?.ok) return ready;
   const steps = message.steps || ready.steps || [];
+  const requireFocus = message.requireFocus !== false;
   const timer = setInterval(() => {
-    const focused = doc.visibilityState === "visible" && doc.hasFocus();
     void post({ type: "RUN_HEARTBEAT", runId: message.runId });
+    if (!requireFocus) return;
+    const focused = doc.visibilityState === "visible" && doc.hasFocus();
     void post({ type: "FOCUS_CHANGED", runId: message.runId, focused });
   }, 20000);
   let outcome;
@@ -63,6 +65,7 @@ async function bindRun(doc, message) {
       filename: steps.find((step) => step.step === "resume")?.fileName || null,
       frozenAt: message.frozenAt || null,
       cancelRequested: false,
+      requireFocus,
     },
     url: doc.location?.href || "",
     hooks: {

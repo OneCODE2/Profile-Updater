@@ -171,8 +171,10 @@ function createApp(platform) {
   };
 
   const openAndBind = async (prepared) => {
+    const visible = state.settings.showUpdates === true;
     const opened = await platform.openProfile({
       windowId: prepared.run.windowId,
+      visible,
     });
     if (!opened?.ok) {
       const cleared = finishRun(
@@ -211,6 +213,7 @@ function createApp(platform) {
         runId: state.activeRun.runId,
         trigger: state.activeRun.trigger || "manual",
         frozenAt: state.activeRun.frozenAt || null,
+        requireFocus: visible,
         steps: state.activeRun.steps.map((step) => stepPayload(state, step)),
       });
     }
@@ -694,24 +697,25 @@ const chromePlatform = (chrome, extras = {}) => ({
   scripting: chrome.scripting,
   notifications: chrome.notifications,
   resume: extras.resume || (typeof indexedDB === "undefined" ? null : createResumeStore()),
-  async openProfile({ windowId } = {}) {
+  async openProfile({ windowId, visible = true } = {}) {
+    const show = visible !== false;
     const tabs = await chrome.tabs.query({ url: "https://www.naukri.com/*" });
     const existing = (tabs || []).find(
       (tab) => !tab.incognito && /\/mnjuser\/profile/.test(tab.url || ""),
     );
     let tab = existing;
     if (!tab) {
-      const create = { url: PROFILE_URL, active: true };
+      const create = { url: PROFILE_URL, active: show };
       if (windowId) create.windowId = windowId;
       try {
         tab = await chrome.tabs.create(create);
       } catch {
         return { ok: false, code: "NO_WINDOW", message: "Could not load or verify Naukri profile." };
       }
-    } else {
+    } else if (show) {
       await chrome.tabs.update(tab.id, { active: true });
     }
-    if (tab?.windowId != null && chrome.windows?.update) {
+    if (show && tab?.windowId != null && chrome.windows?.update) {
       try {
         await chrome.windows.update(tab.windowId, { focused: true });
       } catch {

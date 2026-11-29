@@ -9,7 +9,8 @@
     "start:web": "node server/index.js",
     "build": "node scripts/install-browsers.js",
     "test": "node --test test/*.test.js",
-    "build:extension": "node scripts/build-extension.js"
+    "build:extension": "node scripts/build-extension.js",
+    "verify:skills": "node ./scripts/verify-skills.mjs"
   },
   "keywords": [
     "naukri",

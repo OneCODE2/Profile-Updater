@@ -1,0 +1,27 @@
+Follow `WORKFLOW.md`, `instruction.md`, and `execution.md`.
+
+Use:
+- `karpathy-guidelines`
+- `ponytail` full
+- and all relevant process skills for this task (brainstorming, planning, TDD/debugging, verification, and review).
+
+Goal:
+- Produce the best practical code and architecture for the requested scope.
+- Prefer the smallest complete design and implementation.
+- Reuse existing patterns and dependencies before adding new ones.
+
+Execution rules:
+1. Clarify requirements and acceptance criteria first.
+2. Propose options with trade-offs; choose the leanest complete approach.
+3. For bug fixes, write a failing check/repro first when practical, then make it pass.
+4. Fix root cause, not symptoms.
+5. Do not refactor unrelated code.
+6. Validate with the narrowest relevant tests/checks, then broader checks only if needed.
+7. Report exact commands run and actual results only.
+
+Before final answer, include:
+- what changed and why
+- files touched
+- tests/checks run and outcomes
+- security/performance notes if applicable
+- what you skipped and any remaining risk

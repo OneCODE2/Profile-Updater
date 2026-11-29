@@ -1,0 +1,7 @@
+Follow `WORKFLOW.md`, `instruction.md`, and `execution.md`.
+Use `karpathy-guidelines` + `ponytail` full.
+
+Fix the root cause with the smallest complete change.
+Write a failing check/repro first if needed, then make it pass.
+Do not refactor unrelated code.
+End with what you skipped and any risk.
